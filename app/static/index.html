@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Film Niche Explorer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header class="hero">
+    <div class="hero-inner">
+      <p class="eyebrow">Information Systems Architecture · Mini Project</p>
+      <h1>Film Niche Explorer</h1>
+      <p class="subtitle">
+        Discover hidden gems and mainstream hits — powered by Wikidata metadata
+        and Wikipedia pageview signals.
+      </p>
+      <div class="hero-actions">
+        <button id="load-btn" class="btn-primary">
+          <span class="btn-icon">↻</span> Load / Refresh Data
+        </button>
+        <a href="/docs" class="btn-ghost" target="_blank">API Docs</a>
+      </div>
+      <p id="status-msg" class="status-msg"></p>
+    </div>
+  </header>
+
+  <section class="stats-bar" id="stats-bar" hidden>
+    <div class="stat-card">
+      <span class="stat-value" id="stat-films">0</span>
+      <span class="stat-label">Films</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-value" id="stat-countries">0</span>
+      <span class="stat-label">Countries</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-value" id="stat-niche">0</span>
+      <span class="stat-label">Avg Niche</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-value" id="stat-pop">0</span>
+      <span class="stat-label">Avg Popularity</span>
+    </div>
+  </section>
+
+  <main>
+    <section class="panel detail-panel" id="detail-panel" hidden>
+      <button id="close-detail" class="close-btn" aria-label="Close">&times;</button>
+      <div class="detail-layout">
+        <div class="detail-poster-wrap">
+          <img id="detail-poster" class="detail-poster" alt="" hidden>
+          <div id="detail-poster-fallback" class="poster-fallback large">🎬</div>
+        </div>
+        <div class="detail-body">
+          <h2 id="detail-title"></h2>
+          <p id="detail-meta" class="detail-meta"></p>
+          <div id="detail-scores" class="score-bars"></div>
+          <dl id="film-detail" class="detail-grid"></dl>
+          <h3>Similar Films</h3>
+          <div id="similar-list" class="card-grid compact"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section-block">
+      <div class="section-header">
+        <h2>🏆 Top Niche Films</h2>
+        <p>Low pageviews, high discovery potential</p>
+      </div>
+      <div id="niche-list" class="card-grid"></div>
+    </section>
+
+    <section class="section-block">
+      <div class="section-header">
+        <h2>🔥 Top Mainstream Films</h2>
+        <p>Most viewed on Wikipedia (last 30 days)</p>
+      </div>
+      <div id="mainstream-list" class="card-grid"></div>
+    </section>
+
+    <section class="section-block">
+      <div class="section-header">
+        <h2>🎞 All Films</h2>
+        <p id="films-count">Browse the full catalogue</p>
+      </div>
+      <div id="films-list" class="card-grid"></div>
+    </section>
+  </main>
+
+  <footer>
+    <p>Film Niche Explorer — Wikidata SPARQL + Wikimedia Pageviews + SQLite + FastAPI</p>
+  </footer>
+
+  <script src="/static/script.js"></script>
+</body>
+</html>

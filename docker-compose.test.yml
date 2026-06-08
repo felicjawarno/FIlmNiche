@@ -1,0 +1,8 @@
+services:
+  test:
+    build: .
+    volumes:
+      - .:/app
+    environment:
+      - DATABASE_PATH=:memory:
+    command: pytest tests/ -v
