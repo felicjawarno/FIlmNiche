@@ -1,4 +1,4 @@
-"""In-memory ingest job state (single-process demo)."""
+"""In-memory ingest job state."""
 
 from typing import Any
 
@@ -10,7 +10,6 @@ _state: dict[str, Any] = {
     "message": "",
     "error": None,
     "result": None,
-    "fast_mode": False,
 }
 
 
@@ -18,7 +17,7 @@ def get_state() -> dict[str, Any]:
     return dict(_state)
 
 
-def reset(fast_mode: bool = False) -> None:
+def reset() -> None:
     _state.update(
         running=True,
         phase="starting",
@@ -27,7 +26,6 @@ def reset(fast_mode: bool = False) -> None:
         message="Rozpoczynanie…",
         error=None,
         result=None,
-        fast_mode=fast_mode,
     )
 
 

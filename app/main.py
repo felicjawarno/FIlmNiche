@@ -53,9 +53,9 @@ async def health_check():
 
 
 @app.post("/api/ingest")
-async def ingest_data(fast: bool = True):
-    """Start background ingestion. fast=true skips pageviews (~20 s)."""
-    return start_ingest_background(fast=fast)
+async def ingest_data():
+    """Start background ingestion (Wikidata + Wikipedia pageviews)."""
+    return start_ingest_background()
 
 
 @app.get("/api/ingest/status")

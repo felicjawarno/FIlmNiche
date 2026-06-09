@@ -126,7 +126,7 @@ async function waitIngest() {
     await new Promise((r) => setTimeout(r, 500));
   }
 
-  for (let i = 0; i < 180; i++) {
+  for (let i = 0; i < 600; i++) {
     const st = await api("/api/ingest/status");
     if (st.message) setStatus(st.message);
     if (st.running) {
@@ -137,24 +137,27 @@ async function waitIngest() {
     if (st.status === "success" || st.phase === "done") return st;
     await new Promise((r) => setTimeout(r, 1000));
   }
-  throw new Error("Timeout — spróbuj ponownie");
+  throw new Error("Timeout (>10 min) — spróbuj ponownie");
 }
 
-$("load-btn").onclick = async () => {
+async function runIngest() {
   const btn = $("load-btn");
   btn.disabled = true;
-  setStatus("Pobieranie z Wikidata… (ok. 20–60 s)");
+  setStatus("Wikidata + pageviews Wikipedii (~2–4 min, nie zamykaj strony)…");
 
   try {
-    await api("/api/ingest?fast=true", { method: "POST" });
+    await api("/api/ingest", { method: "POST" });
     const result = await waitIngest();
-    setStatus(`Gotowe: ${result.message || result.films_ingested + " filmów"}`, "ok");
+    const msg = result.message || `Załadowano ${result.films_ingested} filmów`;
+    setStatus(`Gotowe: ${msg}`, "ok");
     await loadPage();
   } catch (e) {
     setStatus("Błąd: " + e.message, "err");
   } finally {
     btn.disabled = false;
   }
-};
+}
 
-loadPage().catch(() => setStatus('Kliknij „Załaduj dane”, aby pobrać filmy.'));
+$("load-btn").onclick = () => runIngest();
+
+loadPage().catch(() => setStatus('Kliknij „Załaduj dane”, aby pobrać filmy z Wikidata i pageviews.'));
