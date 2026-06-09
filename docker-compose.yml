@@ -8,7 +8,7 @@ services:
       - app-data:/app/data
     environment:
       - DATABASE_PATH=/app/data/films.db
-      - TARGET_FILM_COUNT=50
+      - TARGET_FILM_COUNT=150
     command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
 
 volumes:

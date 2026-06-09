@@ -1,11 +1,12 @@
 """Tests for trait-based niche grouping."""
 
-from app.processing.niches import build_niche_key, group_films_into_niches
+from app.processing.niches import build_niche_key, group_films_into_niches, select_films_for_ingestion
 
 
 def _film(**kwargs):
     defaults = {
         "id": 1,
+        "wikidata_id": "Q1",
         "title": "Film A",
         "year": 2005,
         "country": "France",
@@ -44,3 +45,16 @@ def test_single_film_not_a_group():
     groups = group_films_into_niches(films, min_size=2)
     assert len(groups) == 1
     assert groups[0]["label"] == "France · drama · 2000s"
+
+
+def test_select_films_prioritizes_multi_film_niches():
+    films = [
+        _film(wikidata_id="Q1", country="France", genre="drama", year=2003),
+        _film(wikidata_id="Q2", country="France", genre="drama", year=2007),
+        _film(wikidata_id="Q3", country="Poland", genre="horror", year=2010),
+        _film(wikidata_id="Q4", country="Japan", genre="action", year=2011),
+    ]
+    selected = select_films_for_ingestion(films, target=3)
+    ids = {f["wikidata_id"] for f in selected}
+    assert ids == {"Q1", "Q2", "Q3"} or ids == {"Q1", "Q2", "Q4"}
+    assert "Q1" in ids and "Q2" in ids

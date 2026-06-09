@@ -1,5 +1,7 @@
 """Group films into trait-based niches (country, genre, decade)."""
 
+from collections import defaultdict
+
 
 def get_decade(year: int | None) -> int | None:
     if year is None:
@@ -75,3 +77,48 @@ def group_films_into_niches(
         reverse=True,
     )
     return groups
+
+
+def select_films_for_ingestion(
+    films: list[dict],
+    target: int,
+    max_per_niche: int = 5,
+) -> list[dict]:
+    """
+    Prefer films that form country+genre+decade groups of at least 2,
+    then fill the rest up to target.
+    """
+    if len(films) <= target:
+        return films
+
+    buckets: dict[str, list[dict]] = defaultdict(list)
+    for film in films:
+        key = build_niche_key(film.get("country"), film.get("genre"), film.get("year"))
+        buckets[key].append(film)
+
+    selected: list[dict] = []
+    seen: set[str] = set()
+
+    multi_keys = sorted(
+        (k for k, items in buckets.items() if len(items) >= 2),
+        key=lambda k: len(buckets[k]),
+        reverse=True,
+    )
+    for key in multi_keys:
+        for film in buckets[key][:max_per_niche]:
+            qid = film.get("wikidata_id")
+            if qid and qid not in seen:
+                selected.append(film)
+                seen.add(qid)
+            if len(selected) >= target:
+                return selected[:target]
+
+    for film in films:
+        qid = film.get("wikidata_id")
+        if qid and qid not in seen:
+            selected.append(film)
+            seen.add(qid)
+        if len(selected) >= target:
+            break
+
+    return selected[:target]

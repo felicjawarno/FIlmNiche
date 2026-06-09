@@ -14,17 +14,17 @@ logger = logging.getLogger(__name__)
 
 def _run_ingest() -> None:
     try:
-        ingest_job.set_phase("wikidata", "Wikidata — metadane filmów…")
+        ingest_job.set_phase("wikidata", "1/2 Wikidata — metadane filmów…")
         films = fetch_films_from_wikidata()
         if not films:
             ingest_job.fail("Brak filmów z Wikidata")
             film_repository.save_ingestion_log("wikidata+pageviews", "error", 0, "No films")
             return
 
-        ingest_job.set_phase("pageviews", f"Pageviews (0/{len(films)})…", total=len(films))
+        ingest_job.set_phase("pageviews", f"2/2 Wikipedia — pageviews (0/{len(films)})…", total=len(films))
 
         def on_progress(done: int, total: int, title: str) -> None:
-            ingest_job.tick_progress(done, f"Pageviews {done}/{total}")
+            ingest_job.tick_progress(done, f"2/2 Wikipedia — pageviews ({done}/{total})")
 
         films = enrich_films_with_pageviews(films, on_progress=on_progress)
 

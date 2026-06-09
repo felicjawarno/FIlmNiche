@@ -143,7 +143,7 @@ async function waitIngest() {
 async function runIngest() {
   const btn = $("load-btn");
   btn.disabled = true;
-  setStatus("Wikidata + pageviews Wikipedii (~2–4 min, nie zamykaj strony)…");
+  setStatus("Pobieranie z Wikidata i Wikipedii (~2–4 min)…");
 
   try {
     await api("/api/ingest", { method: "POST" });
@@ -160,4 +160,4 @@ async function runIngest() {
 
 $("load-btn").onclick = () => runIngest();
 
-loadPage().catch(() => setStatus('Kliknij „Załaduj dane”, aby pobrać filmy z Wikidata i pageviews.'));
+loadPage().catch(() => setStatus('Kliknij „Załaduj dane”, aby pobrać filmy z Wikidata i Wikipedii.'));

@@ -107,11 +107,11 @@ This sends 100 requests each to `/api/health` and `/api/films` and prints timing
 
 No SQLAlchemy, React, PostgreSQL, or paid APIs — keeping the stack minimal and deadline-friendly.
 
-## Demo Scenario
+## Uruchomienie
 
 1. Start the app (`docker compose up` or uvicorn locally).
 2. Open [http://localhost:8000](http://localhost:8000).
-3. Click **Load data** — this calls `POST /api/ingest`, fetching ~50 films from Wikidata and their pageviews.
+3. Click **Załaduj dane** — fetches films from Wikidata and pageviews from Wikipedia.
 4. Browse the film list, niche rankings, and mainstream rankings.
 5. Click a film to see details and similar film recommendations.
 6. Visit [http://localhost:8000/docs](http://localhost:8000/docs) for interactive API documentation.
