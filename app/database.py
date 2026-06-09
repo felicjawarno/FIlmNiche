@@ -38,6 +38,7 @@ def init_db() -> None:
                 genre TEXT,
                 director TEXT,
                 wikipedia_title TEXT,
+                imdb_id TEXT,
                 pageviews INTEGER DEFAULT 0,
                 popularity_score REAL DEFAULT 0,
                 niche_score REAL DEFAULT 0
@@ -53,5 +54,8 @@ def init_db() -> None:
             );
             """
         )
+        columns = {row[1] for row in conn.execute("PRAGMA table_info(films)").fetchall()}
+        if "imdb_id" not in columns:
+            conn.execute("ALTER TABLE films ADD COLUMN imdb_id TEXT")
         conn.commit()
     logger.info("Database initialized successfully")

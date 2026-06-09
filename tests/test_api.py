@@ -28,6 +28,7 @@ def setup_db():
             "genre": "drama",
             "director": "Test Director",
             "wikipedia_title": "Test_Film",
+            "imdb_id": "tt0111161",
             "pageviews": 100,
             "popularity_score": 0.5,
             "niche_score": 0.7,
@@ -36,13 +37,26 @@ def setup_db():
             "wikidata_id": "Q2",
             "title": "Another Film",
             "year": 2005,
-            "country": "United States",
-            "genre": "action",
+            "country": "France",
+            "genre": "drama",
             "director": "Other Director",
             "wikipedia_title": "Another_Film",
+            "imdb_id": "tt0068646",
             "pageviews": 500,
             "popularity_score": 0.9,
             "niche_score": 0.1,
+        },
+        {
+            "wikidata_id": "Q3",
+            "title": "Solo Film",
+            "year": 2015,
+            "country": "Japan",
+            "genre": "anime",
+            "director": "Anime Director",
+            "wikipedia_title": "Solo_Film",
+            "pageviews": 50,
+            "popularity_score": 0.2,
+            "niche_score": 0.9,
         },
     ])
 
@@ -72,7 +86,16 @@ def test_niche_rankings(client):
     assert response.status_code == 200
     data = response.json()
     assert isinstance(data["films"], list)
-    assert data["ranking"] == "niche"
+    assert data["ranking"] == "hidden_gems"
+
+
+def test_niche_groups(client):
+    response = client.get("/api/niches")
+    assert response.status_code == 200
+    data = response.json()
+    assert data["count"] >= 1
+    assert data["niches"][0]["country"] == "France"
+    assert data["niches"][0]["film_count"] >= 2
 
 
 def test_stats(client):

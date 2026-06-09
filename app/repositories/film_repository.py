@@ -52,8 +52,8 @@ def upsert_films(films: list[dict[str, Any]]) -> int:
                 """
                 INSERT INTO films (
                     wikidata_id, title, year, country, genre, director,
-                    wikipedia_title, pageviews, popularity_score, niche_score
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    wikipedia_title, imdb_id, pageviews, popularity_score, niche_score
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(wikidata_id) DO UPDATE SET
                     title = excluded.title,
                     year = excluded.year,
@@ -61,6 +61,7 @@ def upsert_films(films: list[dict[str, Any]]) -> int:
                     genre = excluded.genre,
                     director = excluded.director,
                     wikipedia_title = excluded.wikipedia_title,
+                    imdb_id = excluded.imdb_id,
                     pageviews = excluded.pageviews,
                     popularity_score = excluded.popularity_score,
                     niche_score = excluded.niche_score
@@ -73,6 +74,7 @@ def upsert_films(films: list[dict[str, Any]]) -> int:
                     film.get("genre"),
                     film.get("director"),
                     film.get("wikipedia_title"),
+                    film.get("imdb_id"),
                     film.get("pageviews", 0),
                     film.get("popularity_score", 0.0),
                     film.get("niche_score", 0.0),
@@ -116,11 +118,27 @@ def get_stats() -> dict[str, Any]:
         countries = conn.execute(
             "SELECT COUNT(DISTINCT country) FROM films WHERE country IS NOT NULL"
         ).fetchone()[0]
+        with_imdb = conn.execute(
+            "SELECT COUNT(*) FROM films WHERE imdb_id IS NOT NULL AND imdb_id != ''"
+        ).fetchone()[0]
+        rows = conn.execute(
+            "SELECT country, genre, year, niche_score FROM films"
+        ).fetchall()
+
+    from app.processing.niches import group_films_into_niches
+
+    lite = [
+        {"country": r[0], "genre": r[1], "year": r[2], "niche_score": r[3]}
+        for r in rows
+    ]
+    niche_group_count = len(group_films_into_niches(lite))
 
     return {
         "total_films": film_count,
         "average_popularity_score": round(avg_popularity or 0, 4),
         "average_niche_score": round(avg_niche or 0, 4),
         "distinct_countries": countries,
+        "niche_groups": niche_group_count,
+        "films_with_imdb": with_imdb,
         "last_ingestion": _row_to_dict(last_log) if last_log else None,
     }

@@ -3,6 +3,7 @@
 import logging
 import os
 import re
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import Any
 
 import requests
@@ -13,13 +14,13 @@ logger = logging.getLogger(__name__)
 
 WIKIDATA_SPARQL_URL = "https://query.wikidata.org/sparql"
 WIKIDATA_API_URL = "https://www.wikidata.org/w/api.php"
-REQUEST_TIMEOUT = 120
-MAX_RETRIES = 3
-TARGET_FILM_COUNT = int(os.environ.get("TARGET_FILM_COUNT", "150"))
+REQUEST_TIMEOUT = 25
+MAX_RETRIES = 2
+TARGET_FILM_COUNT = int(os.environ.get("TARGET_FILM_COUNT", "50"))
 USER_AGENT = "FilmNicheExplorer/1.0 (university project)"
+SPARQL_WORKERS = 6
 
-# One SPARQL query per year — fast and reliable on Wikidata's public endpoint.
-INGESTION_YEARS = list(range(1998, 2024))
+INGESTION_YEARS = list(range(2004, 2022, 3))
 
 YEAR_SPARQL = """
 SELECT ?film WHERE {{
@@ -104,6 +105,20 @@ def _entity_label(entities: dict[str, dict], entity_id: str | None) -> str | Non
     return entity.get("labels", {}).get("en", {}).get("value")
 
 
+def _string_claim(entity: dict, property_id: str) -> str | None:
+    claims = entity.get("claims", {})
+    if property_id not in claims:
+        return None
+    for claim in claims[property_id]:
+        mainsnak = claim.get("mainsnak", {})
+        if mainsnak.get("snaktype") != "value":
+            continue
+        value = mainsnak.get("datavalue", {}).get("value")
+        if isinstance(value, str):
+            return value
+    return None
+
+
 def _first_entity_claim(entity: dict, property_id: str) -> str | None:
     claims = entity.get("claims", {})
     if property_id not in claims:
@@ -185,37 +200,46 @@ def _build_films_from_entities(film_ids: list[str]) -> list[dict[str, Any]]:
                 "genre": _entity_label(all_entities, genre_id),
                 "director": _entity_label(all_entities, director_id),
                 "wikipedia_title": _wikipedia_title(entity),
+                "imdb_id": _string_claim(entity, "P345"),
             }
         )
 
     return films
 
 
+def _fetch_year_ids(year: int, limit: int) -> list[str]:
+    query = YEAR_SPARQL.format(year=year, limit=limit)
+    bindings = _run_sparql(query)
+    return [_extract_wikidata_id(b["film"]["value"]) for b in bindings]
+
+
 def _collect_film_ids_from_years() -> list[str]:
-    """Run fast per-year SPARQL queries until we have enough unique film IDs."""
-    per_year = max(8, TARGET_FILM_COUNT // len(INGESTION_YEARS) + 1)
+    """Run per-year SPARQL queries in parallel."""
+    per_year = max(10, TARGET_FILM_COUNT // max(len(INGESTION_YEARS), 1) + 2)
     seen: set[str] = set()
     film_ids: list[str] = []
 
-    for year in INGESTION_YEARS:
-        if len(film_ids) >= TARGET_FILM_COUNT:
-            break
-        query = YEAR_SPARQL.format(year=year, limit=per_year)
-        try:
-            bindings = _run_sparql(query)
-        except requests.RequestException as exc:
-            logger.warning("Year %d query failed: %s", year, exc)
-            continue
-
-        for binding in bindings:
-            qid = _extract_wikidata_id(binding["film"]["value"])
-            if qid not in seen:
-                seen.add(qid)
-                film_ids.append(qid)
+    with ThreadPoolExecutor(max_workers=SPARQL_WORKERS) as pool:
+        futures = {
+            pool.submit(_fetch_year_ids, year, per_year): year for year in INGESTION_YEARS
+        }
+        for future in as_completed(futures):
+            year = futures[future]
+            try:
+                ids = future.result()
+            except requests.RequestException as exc:
+                logger.warning("Year %d query failed: %s", year, exc)
+                continue
+            for qid in ids:
+                if qid not in seen:
+                    seen.add(qid)
+                    film_ids.append(qid)
+                if len(film_ids) >= TARGET_FILM_COUNT:
+                    break
             if len(film_ids) >= TARGET_FILM_COUNT:
                 break
 
-    logger.info("Collected %d unique film IDs from %d year queries", len(film_ids), len(INGESTION_YEARS))
+    logger.info("Collected %d unique film IDs (parallel)", len(film_ids))
     return film_ids[:TARGET_FILM_COUNT]
 
 
